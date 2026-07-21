@@ -132,7 +132,7 @@ exports.processMpesaPayment = async (req, res, next) => {
     // Get M-Pesa access token
     const auth = Buffer.from(`${mpesaConfig.consumerKey}:${mpesaConfig.consumerSecret}`).toString('base64');
     const tokenResponse = await axios.get(
-      `https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials`,
+      'https://sandbox.safaricom.co.ke/oauth/v1/generate?grant_type=client_credentials',
       {
         headers: {
           Authorization: `Basic ${auth}`
@@ -144,7 +144,7 @@ exports.processMpesaPayment = async (req, res, next) => {
 
     // Generate timestamp
     const date = new Date();
-    const timestamp = 
+    const timestamp =
       date.getFullYear() +
       ('0' + (date.getMonth() + 1)).slice(-2) +
       ('0' + date.getDate()).slice(-2) +
@@ -218,16 +218,16 @@ exports.processMpesaPayment = async (req, res, next) => {
 exports.mpesaCallback = async (req, res) => {
   try {
     const { Body } = req.body;
-    
+
     // Acknowledge receipt of callback
     res.status(200).json({ ResultCode: 0, ResultDesc: 'Success' });
-    
+
     // Process callback asynchronously
     if (Body.stkCallback.ResultCode === 0) {
       const checkoutRequestId = Body.stkCallback.CheckoutRequestID;
       const amount = Body.stkCallback.CallbackMetadata.Item.find(item => item.Name === 'Amount').Value;
       const mpesaReceiptNumber = Body.stkCallback.CallbackMetadata.Item.find(item => item.Name === 'MpesaReceiptNumber').Value;
-      
+
       // Find payment by checkoutRequestId
       const payment = await prisma.payment.findFirst({
         where: {
@@ -240,7 +240,7 @@ exports.mpesaCallback = async (req, res) => {
           booking: true
         }
       });
-      
+
       if (payment) {
         // Update payment status
         await prisma.payment.update({
@@ -254,7 +254,7 @@ exports.mpesaCallback = async (req, res) => {
             }
           }
         });
-        
+
         // Update booking status
         await prisma.booking.update({
           where: { id: payment.bookingId },
@@ -274,7 +274,7 @@ exports.mpesaCallback = async (req, res) => {
 exports.getPaymentStatus = async (req, res, next) => {
   try {
     const { id } = req.params;
-    
+
     const payment = await prisma.payment.findUnique({
       where: { id },
       include: {
@@ -286,16 +286,16 @@ exports.getPaymentStatus = async (req, res, next) => {
         }
       }
     });
-    
+
     if (!payment) {
       return next(new AppError('Payment not found', 404));
     }
-    
+
     // Check if payment belongs to user
     if (payment.booking.userId !== req.user.id) {
       return next(new AppError('Not authorized to view this payment', 403));
     }
-    
+
     res.status(200).json({
       success: true,
       data: {

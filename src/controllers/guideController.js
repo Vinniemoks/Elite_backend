@@ -330,7 +330,7 @@ exports.setGuideAvailability = async (req, res, next) => {
     // Create or update availability
     const availability = await prisma.availabilityCalendar.upsert({
       where: {
-        id: req.body.id || '',
+        id: req.body.id || ''
       },
       update: {
         date: availabilityDate,

@@ -13,7 +13,7 @@ router.get('/:id/availability', guideController.getGuideAvailability);
 router.use(protect);
 
 // Apply as guide (multipart form data with file uploads)
-router.post('/apply', 
+router.post('/apply',
   (req, res, next) => {
     // Custom middleware to handle multiple file uploads
     upload.fields([

@@ -9,9 +9,9 @@ exports.getExperienceReviews = async (req, res, next) => {
   try {
     const { experienceId } = req.params;
     const { page = 1, limit = 10 } = req.query;
-    
+
     const skip = (parseInt(page) - 1) * parseInt(limit);
-    
+
     // Get reviews
     const reviews = await prisma.review.findMany({
       where: {
@@ -34,7 +34,7 @@ exports.getExperienceReviews = async (req, res, next) => {
       skip,
       take: parseInt(limit)
     });
-    
+
     // Get total count
     const total = await prisma.review.count({
       where: {
@@ -42,7 +42,7 @@ exports.getExperienceReviews = async (req, res, next) => {
         status: 'APPROVED'
       }
     });
-    
+
     res.status(200).json({
       success: true,
       data: {
@@ -68,16 +68,16 @@ exports.createReview = async (req, res, next) => {
   try {
     const { experienceId } = req.params;
     const { rating, comment } = req.body;
-    
+
     // Check if experience exists
     const experience = await prisma.experience.findUnique({
       where: { id: experienceId }
     });
-    
+
     if (!experience) {
       return next(new AppError('Experience not found', 404));
     }
-    
+
     // Check if user has a completed booking for this experience
     const hasCompletedBooking = await prisma.booking.findFirst({
       where: {
@@ -86,11 +86,11 @@ exports.createReview = async (req, res, next) => {
         status: 'COMPLETED'
       }
     });
-    
+
     if (!hasCompletedBooking) {
       return next(new AppError('You can only review experiences you have completed', 403));
     }
-    
+
     // Check if user has already reviewed this experience
     const existingReview = await prisma.review.findFirst({
       where: {
@@ -98,11 +98,11 @@ exports.createReview = async (req, res, next) => {
         experienceId
       }
     });
-    
+
     if (existingReview) {
       return next(new AppError('You have already reviewed this experience', 400));
     }
-    
+
     // Create review
     const review = await prisma.review.create({
       data: {
@@ -122,7 +122,7 @@ exports.createReview = async (req, res, next) => {
         }
       }
     });
-    
+
     // Update experience rating
     const allReviews = await prisma.review.findMany({
       where: {
@@ -133,9 +133,9 @@ exports.createReview = async (req, res, next) => {
         rating: true
       }
     });
-    
+
     const averageRating = allReviews.reduce((sum, review) => sum + review.rating, 0) / allReviews.length;
-    
+
     await prisma.experience.update({
       where: { id: experienceId },
       data: {
@@ -143,7 +143,7 @@ exports.createReview = async (req, res, next) => {
         reviewCount: allReviews.length
       }
     });
-    
+
     // Update guide rating
     const guideReviews = await prisma.review.findMany({
       where: {
@@ -156,9 +156,9 @@ exports.createReview = async (req, res, next) => {
         rating: true
       }
     });
-    
+
     const guideAverageRating = guideReviews.reduce((sum, review) => sum + review.rating, 0) / guideReviews.length;
-    
+
     await prisma.guide.update({
       where: { id: experience.guideId },
       data: {
@@ -166,7 +166,7 @@ exports.createReview = async (req, res, next) => {
         reviewCount: guideReviews.length
       }
     });
-    
+
     res.status(201).json({
       success: true,
       message: 'Review submitted successfully',
@@ -185,7 +185,7 @@ exports.addGuideResponse = async (req, res, next) => {
   try {
     const { reviewId } = req.params;
     const { response } = req.body;
-    
+
     // Check if review exists
     const review = await prisma.review.findUnique({
       where: { id: reviewId },
@@ -197,25 +197,25 @@ exports.addGuideResponse = async (req, res, next) => {
         }
       }
     });
-    
+
     if (!review) {
       return next(new AppError('Review not found', 404));
     }
-    
+
     // Check if user is the guide for this experience
     const guide = await prisma.guide.findFirst({
       where: { userId: req.user.id }
     });
-    
+
     if (!guide || guide.id !== review.experience.guideId) {
       return next(new AppError('Only the guide can respond to this review', 403));
     }
-    
+
     // Check if guide has already responded
     if (review.guideResponse) {
       return next(new AppError('You have already responded to this review', 400));
     }
-    
+
     // Add guide response
     const updatedReview = await prisma.review.update({
       where: { id: reviewId },
@@ -232,7 +232,7 @@ exports.addGuideResponse = async (req, res, next) => {
         }
       }
     });
-    
+
     res.status(200).json({
       success: true,
       message: 'Response added successfully',

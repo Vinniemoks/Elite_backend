@@ -79,10 +79,10 @@ app.get('/health', async (req, res) => {
   try {
     // Check database connection
     await prisma.$queryRaw`SELECT 1`;
-    
+
     // Check Redis connection
     const redisStatus = redisClient.isReady ? 'connected' : 'disconnected';
-    
+
     res.status(200).json({
       status: 'success',
       message: 'Server is running',

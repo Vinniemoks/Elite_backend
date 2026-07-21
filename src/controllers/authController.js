@@ -319,7 +319,7 @@ exports.logout = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
     let token;
-    
+
     if (authHeader && authHeader.startsWith('Bearer')) {
       token = authHeader.split(' ')[1];
     }

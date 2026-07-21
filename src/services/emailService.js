@@ -87,9 +87,9 @@ class EmailService {
       <h1>Guide Application ${status === 'approved' ? 'Approved' : 'Update'}</h1>
       <p>Hi ${user.firstName},</p>
       ${status === 'approved'
-        ? '<p>Congratulations! Your guide application has been approved.</p><p>You can now start creating experiences and accepting bookings.</p>'
-        : `<p>Your guide application status: ${status}</p>${reason ? `<p>Reason: ${reason}</p>` : ''}`
-      }
+    ? '<p>Congratulations! Your guide application has been approved.</p><p>You can now start creating experiences and accepting bookings.</p>'
+    : `<p>Your guide application status: ${status}</p>${reason ? `<p>Reason: ${reason}</p>` : ''}`
+}
     `;
 
     await sendEmail({

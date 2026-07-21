@@ -92,7 +92,7 @@ router.post(
 
       res.status(201).json({
         success: true,
-        message: "Request received! Our team will contact you within a few hours.",
+        message: 'Request received! Our team will contact you within a few hours.',
         data: { id: serviceRequest.id, type: serviceRequest.type, status: serviceRequest.status }
       });
     } catch (error) {

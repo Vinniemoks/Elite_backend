@@ -71,9 +71,9 @@ exports.getMessageHistory = async (req, res, next) => {
   try {
     const { userId } = req.params;
     const { page = 1, limit = 50 } = req.query;
-    
+
     const skip = (parseInt(page) - 1) * parseInt(limit);
-    
+
     // Get messages between users
     const messages = await prisma.message.findMany({
       where: {
@@ -103,7 +103,7 @@ exports.getMessageHistory = async (req, res, next) => {
       skip,
       take: parseInt(limit)
     });
-    
+
     // Mark unread messages as delivered
     await prisma.message.updateMany({
       where: {
@@ -115,7 +115,7 @@ exports.getMessageHistory = async (req, res, next) => {
         status: 'DELIVERED'
       }
     });
-    
+
     // Get total count
     const total = await prisma.message.count({
       where: {
@@ -131,7 +131,7 @@ exports.getMessageHistory = async (req, res, next) => {
         ]
       }
     });
-    
+
     res.status(200).json({
       success: true,
       data: {
@@ -156,20 +156,20 @@ exports.getMessageHistory = async (req, res, next) => {
 exports.sendMessage = async (req, res, next) => {
   try {
     const { recipientId, content } = req.body;
-    
+
     if (!recipientId || !content) {
       return next(new AppError('Recipient ID and content are required', 400));
     }
-    
+
     // Check if recipient exists
     const recipient = await prisma.user.findUnique({
       where: { id: recipientId }
     });
-    
+
     if (!recipient) {
       return next(new AppError('Recipient not found', 404));
     }
-    
+
     // Create message
     const message = await prisma.message.create({
       data: {
@@ -188,7 +188,7 @@ exports.sendMessage = async (req, res, next) => {
         }
       }
     });
-    
+
     res.status(201).json({
       success: true,
       data: message

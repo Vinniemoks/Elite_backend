@@ -12,20 +12,20 @@ router.get('/:id', experienceController.getExperienceById);
 router.use(protect);
 
 // Guide only routes
-router.post('/', 
-  restrictTo('GUIDE'), 
-  uploadExperienceImages.array('images', 5), 
+router.post('/',
+  restrictTo('GUIDE'),
+  uploadExperienceImages.array('images', 5),
   experienceController.createExperience
 );
 
-router.put('/:id', 
-  restrictTo('GUIDE'), 
-  uploadExperienceImages.array('images', 5), 
+router.put('/:id',
+  restrictTo('GUIDE'),
+  uploadExperienceImages.array('images', 5),
   experienceController.updateExperience
 );
 
-router.delete('/:id', 
-  restrictTo('GUIDE'), 
+router.delete('/:id',
+  restrictTo('GUIDE'),
   experienceController.deleteExperience
 );
 

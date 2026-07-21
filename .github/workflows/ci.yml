@@ -53,6 +53,11 @@ jobs:
       - name: Generate Prisma Client
         run: npm run prisma:generate
 
+      - name: Run database migrations
+        run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: postgresql://test_user:test_password@localhost:5432/test_db
+
       - name: Run tests
         run: npm test
         env:
