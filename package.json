@@ -1,7 +1,7 @@
 {
-  "name": "elite-events-kenya-backend",
+  "name": "elite-tours-backend",
   "version": "1.0.0",
-  "description": "Backend API for Elite Events Kenya tourism platform",
+  "description": "Backend API for Elite Tours tourism platform",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
@@ -26,7 +26,7 @@
     "express",
     "nodejs"
   ],
-  "author": "Elite Events Kenya",
+  "author": "Elite Tours",
   "license": "MIT",
   "dependencies": {
     "@paypal/checkout-server-sdk": "^1.0.3",
@@ -70,5 +70,11 @@
   "engines": {
     "node": ">=18.0.0",
     "npm": ">=9.0.0"
+  },
+  "allowScripts": {
+    "bcrypt@5.1.1": true,
+    "prisma@5.22.0": true,
+    "@prisma/client@5.22.0": true,
+    "@prisma/engines@5.22.0": true
   }
 }

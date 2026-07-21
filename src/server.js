@@ -21,21 +21,35 @@ const searchRoutes = require('./routes/search');
 const adminRoutes = require('./routes/admin');
 const uploadRoutes = require('./routes/upload');
 const notificationRoutes = require('./routes/notifications');
+const contactRoutes = require('./routes/contact');
+const serviceRoutes = require('./routes/services');
 
 // Initialize app
 const app = express();
 
 // Middleware
+// CORS_ORIGIN is a comma-separated list of allowed origins
+const corsOrigins = (process.env.CORS_ORIGIN || '*')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
 app.use(cors({
-  origin: process.env.CORS_ORIGIN || '*',
+  origin: corsOrigins.includes('*') ? '*' : corsOrigins,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
   credentials: true
 }));
-app.use(helmet());
+// The API serves cross-origin frontends (and /uploads assets), so relax CORP
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' }
+}));
 app.use(morgan('dev'));
 app.use(compression());
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+
+// Serve locally-stored uploads when S3 is not configured
+const path = require('path');
+app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 // API Routes
 app.use('/api/auth', authRoutes);
@@ -50,6 +64,8 @@ app.use('/api/search', searchRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/contact', contactRoutes);
+app.use('/api/services', serviceRoutes);
 
 // API Documentation
 if (process.env.NODE_ENV !== 'production') {
@@ -95,14 +111,18 @@ app.all('*', (req, res, next) => {
 // Global error handler
 app.use(errorHandler);
 
-// Start server
+// Start server (in tests, supertest binds its own ephemeral port)
 const PORT = process.env.PORT || 5000;
-const server = app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+let server = app;
 
-// Initialize Socket.io
-const io = initializeSocket(server);
+if (process.env.NODE_ENV !== 'test') {
+  server = app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+
+  // Initialize Socket.io
+  initializeSocket(server);
+}
 
 // Handle unhandled rejections
 process.on('unhandledRejection', (err) => {
@@ -113,7 +133,9 @@ process.on('unhandledRejection', (err) => {
   });
 });
 
-// Connect to Redis
-redisClient.connect().catch(console.error);
+// Connect to Redis (no-op stub when REDIS_ENABLED is not 'true')
+if (!redisClient.isStub) {
+  redisClient.connect().catch((err) => console.error('Redis connect failed:', err.message));
+}
 
 module.exports = server;

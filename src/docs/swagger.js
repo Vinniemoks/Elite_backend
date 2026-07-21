@@ -4,12 +4,12 @@ const options = {
   definition: {
     openapi: '3.0.0',
     info: {
-      title: 'Elite Events Kenya API',
+      title: 'Elite Tours API',
       version: '1.0.0',
-      description: 'API documentation for Elite Events Kenya tourism platform',
+      description: 'API documentation for Elite Tours tourism platform',
       contact: {
-        name: 'Elite Events Kenya',
-        email: 'support@eliteeventskenya.com'
+        name: 'Elite Tours',
+        email: 'support@elitetours.co.ke'
       }
     },
     servers: [

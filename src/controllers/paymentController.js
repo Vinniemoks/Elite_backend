@@ -170,7 +170,7 @@ exports.processMpesaPayment = async (req, res, next) => {
         PartyB: mpesaConfig.shortCode,
         PhoneNumber: formattedPhone,
         CallBackURL: mpesaConfig.callbackUrl,
-        AccountReference: `Elite Events - ${booking.id}`,
+        AccountReference: `Elite Tours - ${booking.id}`,
         TransactionDesc: `Payment for ${booking.experience.title}`
       },
       {

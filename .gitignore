@@ -1,3 +1,21 @@
-node_modules
-.env.example
+# Dependencies
+node_modules/
+
+# Environment - never commit secrets
 .env
+.env.local
+.env.production
+
+# Local file uploads (S3 is used in production)
+uploads/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Test coverage
+coverage/
+
+# OS files
+.DS_Store

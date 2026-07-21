@@ -9,7 +9,7 @@ exports.getUserBookings = async (req, res, next) => {
   try {
     const bookings = await prisma.booking.findMany({
       where: {
-        userId: req.user.id
+        touristId: req.user.id
       },
       include: {
         experience: {
@@ -29,7 +29,8 @@ exports.getUserBookings = async (req, res, next) => {
               }
             }
           }
-        }
+        },
+        payment: true
       },
       orderBy: {
         createdAt: 'desc'
@@ -62,18 +63,16 @@ exports.getGuideBookings = async (req, res, next) => {
 
     const bookings = await prisma.booking.findMany({
       where: {
-        experience: {
-          guideId: guide.id
-        }
+        guideId: guide.id
       },
       include: {
-        user: {
+        tourist: {
           select: {
             id: true,
             firstName: true,
             lastName: true,
             email: true,
-            phone: true,
+            phoneNumber: true,
             avatar: true
           }
         },
@@ -110,13 +109,13 @@ exports.getBookingById = async (req, res, next) => {
     const booking = await prisma.booking.findUnique({
       where: { id },
       include: {
-        user: {
+        tourist: {
           select: {
             id: true,
             firstName: true,
             lastName: true,
             email: true,
-            phone: true,
+            phoneNumber: true,
             avatar: true
           }
         },
@@ -149,10 +148,10 @@ exports.getBookingById = async (req, res, next) => {
       where: { userId: req.user.id }
     });
 
-    const isGuideOfExperience = guide && booking.experience.guideId === guide.id;
-    const isBookingOwner = booking.userId === req.user.id;
+    const isGuideOfExperience = guide && booking.guideId === guide.id;
+    const isBookingOwner = booking.touristId === req.user.id;
 
-    if (!isGuideOfExperience && !isBookingOwner) {
+    if (!isGuideOfExperience && !isBookingOwner && req.user.userType !== 'ADMIN') {
       return next(new AppError('Not authorized to view this booking', 403));
     }
 
@@ -173,11 +172,16 @@ exports.createBooking = async (req, res, next) => {
   try {
     const {
       experienceId,
-      date,
-      numberOfPeople,
-      specialRequests,
+      bookingDate,
+      startTime,
+      guestCount,
+      notes,
       currency
     } = req.body;
+
+    if (!experienceId || !bookingDate || !guestCount) {
+      return next(new AppError('experienceId, bookingDate and guestCount are required', 400));
+    }
 
     // Check if experience exists and is active
     const experience = await prisma.experience.findFirst({
@@ -191,30 +195,49 @@ exports.createBooking = async (req, res, next) => {
       return next(new AppError('Experience not found or not available', 404));
     }
 
-    // Check if date is in the future
-    const bookingDate = new Date(date);
-    if (bookingDate < new Date()) {
+    // Build start/end times. startTime is "HH:MM" combined with bookingDate;
+    // endTime derives from the experience duration (minutes).
+    const date = new Date(bookingDate);
+    if (Number.isNaN(date.getTime())) {
+      return next(new AppError('Invalid booking date', 400));
+    }
+
+    const start = new Date(date);
+    if (startTime && /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(startTime)) {
+      const [hours, minutes] = startTime.split(':').map(Number);
+      start.setHours(hours, minutes, 0, 0);
+    } else {
+      start.setHours(9, 0, 0, 0); // default start time
+    }
+
+    if (start < new Date()) {
       return next(new AppError('Booking date must be in the future', 400));
     }
 
-    // Check if number of people is valid
-    if (numberOfPeople <= 0 || numberOfPeople > experience.maxGroupSize) {
-      return next(new AppError(`Number of people must be between 1 and ${experience.maxGroupSize}`, 400));
+    const end = new Date(start.getTime() + experience.duration * 60 * 1000);
+
+    // Check group size
+    const guests = parseInt(guestCount, 10);
+    if (!guests || guests <= 0 || guests > experience.maxGroupSize) {
+      return next(new AppError(`Number of guests must be between 1 and ${experience.maxGroupSize}`, 400));
     }
 
     // Calculate total price
-    const totalPrice = experience.pricePerPerson * numberOfPeople;
+    const totalPrice = Number(experience.pricePerPerson) * guests;
 
     // Create booking
     const booking = await prisma.booking.create({
       data: {
-        userId: req.user.id,
+        touristId: req.user.id,
+        guideId: experience.guideId,
         experienceId,
-        date: bookingDate,
-        numberOfPeople: parseInt(numberOfPeople),
-        specialRequests,
+        bookingDate: date,
+        startTime: start,
+        endTime: end,
+        guestCount: guests,
         totalPrice,
         currency: currency || experience.currency,
+        notes,
         status: 'PENDING'
       }
     });
@@ -243,14 +266,7 @@ exports.updateBookingStatus = async (req, res, next) => {
 
     // Check if booking exists
     const booking = await prisma.booking.findUnique({
-      where: { id },
-      include: {
-        experience: {
-          include: {
-            guide: true
-          }
-        }
-      }
+      where: { id }
     });
 
     if (!booking) {
@@ -262,27 +278,25 @@ exports.updateBookingStatus = async (req, res, next) => {
       where: { userId: req.user.id }
     });
 
-    const isGuideOfExperience = guide && booking.experience.guideId === guide.id;
-    const isBookingOwner = booking.userId === req.user.id;
+    const isGuideOfExperience = guide && booking.guideId === guide.id;
+    const isBookingOwner = booking.touristId === req.user.id;
 
     // Validate status change permissions
-    if (status === 'CONFIRMED' || status === 'REJECTED') {
-      // Only guide can confirm or reject
+    if (status === 'CONFIRMED' || status === 'COMPLETED') {
+      // Only guide can confirm or complete
       if (!isGuideOfExperience) {
-        return next(new AppError('Only the guide can confirm or reject bookings', 403));
+        return next(new AppError('Only the guide can confirm or complete bookings', 403));
       }
     } else if (status === 'CANCELLED') {
-      // Only booking owner can cancel
-      if (!isBookingOwner) {
-        return next(new AppError('Only the booking owner can cancel bookings', 403));
+      // Only booking owner (or the guide) can cancel
+      if (!isBookingOwner && !isGuideOfExperience) {
+        return next(new AppError('Only the booking owner or guide can cancel bookings', 403));
       }
-      
+
       // Check if booking is already confirmed and within 24 hours of experience
-      if (booking.status === 'CONFIRMED') {
-        const bookingDate = new Date(booking.date);
-        const now = new Date();
-        const hoursUntilBooking = (bookingDate - now) / (1000 * 60 * 60);
-        
+      if (booking.status === 'CONFIRMED' && isBookingOwner) {
+        const hoursUntilBooking = (new Date(booking.startTime) - new Date()) / (1000 * 60 * 60);
+
         if (hoursUntilBooking < 24) {
           return next(new AppError('Bookings cannot be cancelled within 24 hours of the experience', 400));
         }
@@ -296,8 +310,6 @@ exports.updateBookingStatus = async (req, res, next) => {
       where: { id },
       data: { status }
     });
-
-    // TODO: Send notification to user or guide about status change
 
     res.status(200).json({
       success: true,

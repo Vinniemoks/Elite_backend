@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const { prisma } = require('../config/database');
 const { AppError } = require('./errorHandler');
+const { isTokenBlacklisted } = require('../utils/jwt');
 
 /**
  * Protect routes - verify JWT token
@@ -21,6 +22,11 @@ exports.protect = async (req, res, next) => {
     try {
       // Verify token
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+      // Reject tokens invalidated by logout
+      if (await isTokenBlacklisted(token)) {
+        return next(new AppError('Invalid or expired token', 401));
+      }
 
       // Get user from database
       const user = await prisma.user.findUnique({

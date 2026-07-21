@@ -12,12 +12,12 @@ class PayPalService {
       throw new AppError('Booking not found', 404);
     }
 
-    const order = await createOrder(booking.totalAmount, booking.currency);
+    const order = await createOrder(booking.totalPrice, booking.currency);
 
     await prisma.payment.create({
       data: {
         bookingId,
-        amount: booking.totalAmount,
+        amount: booking.totalPrice,
         currency: booking.currency,
         paymentMethod: 'paypal',
         status: 'pending',

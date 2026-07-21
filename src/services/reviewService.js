@@ -42,7 +42,7 @@ class ReviewService {
           select: {
             firstName: true,
             lastName: true,
-            profilePicture: true
+            avatar: true
           }
         }
       }

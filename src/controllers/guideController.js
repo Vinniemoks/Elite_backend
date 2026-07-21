@@ -7,8 +7,17 @@ const { AppError } = require('../middleware/errorHandler');
  */
 exports.applyAsGuide = async (req, res, next) => {
   try {
-    const { bio, region, languages, specializations, yearsOfExperience, licenseNumber } = req.body;
+    const { bio, region, languages, specializations, yearsOfExperience, licenseNumber, socialLinks } = req.body;
     const userId = req.user.id;
+
+    if (!bio || !bio.trim()) {
+      return next(new AppError('A short bio is required', 400));
+    }
+
+    const files = req.files || {};
+    if (!files.resume || !files.resume[0]) {
+      return next(new AppError('A resume file is required', 400));
+    }
 
     // Check if user is already a guide
     const existingGuide = await prisma.guide.findUnique({
@@ -23,11 +32,13 @@ exports.applyAsGuide = async (req, res, next) => {
     const guide = await prisma.guide.create({
       data: {
         userId,
-        bio,
-        region,
-        languages: languages.split(','),
-        specializations: specializations.split(','),
-        yearsOfExperience: parseInt(yearsOfExperience),
+        bio: bio.trim(),
+        region: (region && region.trim()) || 'Kenya',
+        languages: languages ? languages.split(',').map((l) => l.trim()).filter(Boolean) : ['English', 'Swahili'],
+        specializations: specializations
+          ? specializations.split(',').map((s) => s.trim()).filter(Boolean)
+          : ['General Tours'],
+        yearsOfExperience: parseInt(yearsOfExperience, 10) || 0,
         licenseNumber
       }
     });
@@ -36,10 +47,11 @@ exports.applyAsGuide = async (req, res, next) => {
     const application = await prisma.guideApplication.create({
       data: {
         guideId: guide.id,
-        resume: req.files.resume ? req.files.resume[0].location : null,
-        videoIntroduction: req.files.video ? req.files.video[0].location : null,
-        idDocument: req.files.idDocument ? req.files.idDocument[0].location : null,
-        certifications: req.files.certifications ? req.files.certifications.map(file => file.location) : [],
+        resume: files.resume[0].location,
+        videoIntroduction: files.video ? files.video[0].location : null,
+        idDocument: files.idDocument ? files.idDocument[0].location : null,
+        certifications: files.certifications ? files.certifications.map((file) => file.location) : [],
+        notes: socialLinks || null,
         status: 'PENDING'
       }
     });

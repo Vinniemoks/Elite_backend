@@ -190,7 +190,7 @@ exports.getBookings = async (req, res, next) => {
       take: parseInt(limit),
       include: {
         tourist: {
-          select: { firstName: true, lastName: true, email: true }
+          select: { firstName: true, lastName: true, email: true, phoneNumber: true }
         },
         guide: {
           include: {

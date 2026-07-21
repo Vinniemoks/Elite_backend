@@ -62,6 +62,21 @@ enum MessageStatus {
   READ
 }
 
+enum ServiceType {
+  AIRPORT_TRANSFER
+  DESTINATION_TRIP
+  CONSULTATION
+  SECURITY
+  CAR_HIRE
+  GENERAL
+}
+
+enum ServiceRequestStatus {
+  NEW
+  IN_PROGRESS
+  CLOSED
+}
+
 model User {
   id                String      @id @default(uuid())
   email             String      @unique
@@ -126,7 +141,7 @@ model GuideApplication {
   guide             Guide                 @relation(fields: [guideId], references: [id], onDelete: Cascade)
   resume            String
   videoIntroduction String?
-  idDocument        String
+  idDocument        String?
   certifications    String[]
   status            GuideApplicationStatus @default(PENDING)
   notes             String?
@@ -279,6 +294,24 @@ model Notification {
 
   @@index([userId, isRead])
   @@index([userId, createdAt])
+}
+
+model ServiceRequest {
+  id            String               @id @default(uuid())
+  type          ServiceType
+  name          String
+  email         String
+  phone         String?
+  preferredDate DateTime?
+  details       String?
+  status        ServiceRequestStatus @default(NEW)
+  staffNotes    String?
+  userId        String?              // set when the request came from a logged-in user
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  @@index([status, createdAt])
+  @@index([type, status])
 }
 
 model AuditLog {

@@ -39,7 +39,7 @@ class SearchService {
             select: {
               firstName: true,
               lastName: true,
-              profilePicture: true
+              avatar: true
             }
           }
         }
@@ -77,7 +77,7 @@ class SearchService {
                 select: {
                   firstName: true,
                   lastName: true,
-                  profilePicture: true
+                  avatar: true
                 }
               }
             }

@@ -1,6 +1,6 @@
-# Elite Events Kenya - Backend API
+# Elite Tours - Backend API
 
-Production-ready Node.js backend API for Elite Events Kenya - a tourism platform connecting international tourists with verified local Kenyan guides for authentic experiences at local rates.
+Production-ready Node.js backend API for Elite Tours - a tourism platform connecting international tourists with verified local Kenyan guides for authentic experiences at local rates.
 
 ## Technology Stack
 
@@ -108,7 +108,7 @@ AWS_SECRET_ACCESS_KEY=your_secret
 AWS_BUCKET_NAME=elite-events-uploads
 
 SENDGRID_API_KEY=your_key
-FROM_EMAIL=noreply@eliteeventskenya.com
+FROM_EMAIL=noreply@elitetours.co.ke
 
 # Payment gateways
 MPESA_CONSUMER_KEY=your_key
@@ -260,8 +260,8 @@ This project is licensed under the MIT License.
 
 For issues and questions:
 - Create an issue in the repository
-- Contact: support@eliteeventskenya.com
+- Contact: support@elitetours.co.ke
 
 ## Authors
 
-Elite Events Kenya Development Team
+Elite Tours Development Team

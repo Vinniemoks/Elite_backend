@@ -17,7 +17,7 @@ class MpesaService {
       throw new AppError('Booking is not pending payment', 400);
     }
 
-    const amount = booking.totalAmount;
+    const amount = booking.totalPrice;
     const accountReference = `BK${bookingId}`;
     const transactionDesc = `Payment for ${booking.experience.title}`;
 

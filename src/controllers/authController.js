@@ -1,8 +1,9 @@
 const { v4: uuidv4 } = require('uuid');
 const { prisma } = require('../config/database');
 const { hashPassword, comparePassword } = require('../utils/bcrypt');
-const { generateToken, generateRefreshToken, verifyRefreshToken, blacklistToken } = require('../utils/jwt');
+const { generateToken, generateRefreshToken, verifyToken, verifyRefreshToken, blacklistToken } = require('../utils/jwt');
 const { AppError } = require('../middleware/errorHandler');
+const emailService = require('../services/emailService');
 
 /**
  * Register a new user
@@ -27,6 +28,9 @@ exports.register = async (req, res, next) => {
     // Generate verification token
     const verificationToken = uuidv4();
 
+    // AUTO_VERIFY_EMAIL=true skips email verification (local dev / no email service)
+    const autoVerify = process.env.AUTO_VERIFY_EMAIL === 'true';
+
     // Create user
     const user = await prisma.user.create({
       data: {
@@ -35,23 +39,33 @@ exports.register = async (req, res, next) => {
         firstName,
         lastName,
         phoneNumber,
-        userType: userType || 'TOURIST',
-        verificationToken,
-        status: 'PENDING'
+        userType: userType === 'GUIDE' ? 'GUIDE' : 'TOURIST',
+        verificationToken: autoVerify ? null : verificationToken,
+        emailVerified: autoVerify,
+        status: autoVerify ? 'ACTIVE' : 'PENDING'
       }
     });
 
-    // TODO: Send verification email
+    if (!autoVerify) {
+      try {
+        await emailService.sendVerificationEmail(user, verificationToken);
+      } catch (emailError) {
+        console.error('Failed to send verification email:', emailError.message);
+      }
+    }
 
     res.status(201).json({
       success: true,
-      message: 'User registered successfully. Please verify your email.',
+      message: autoVerify
+        ? 'User registered successfully.'
+        : 'User registered successfully. Please verify your email.',
       data: {
         id: user.id,
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,
-        userType: user.userType
+        userType: user.userType,
+        emailVerified: user.emailVerified
       }
     });
   } catch (error) {
@@ -189,7 +203,11 @@ exports.forgotPassword = async (req, res, next) => {
       }
     });
 
-    // TODO: Send reset email
+    try {
+      await emailService.sendPasswordResetEmail(user, resetToken);
+    } catch (emailError) {
+      console.error('Failed to send password reset email:', emailError.message);
+    }
 
     res.status(200).json({
       success: true,
@@ -313,8 +331,8 @@ exports.logout = async (req, res, next) => {
     // Get user from request (set by protect middleware)
     const { user } = req;
 
-    // Blacklist current token
-    const decoded = verifyRefreshToken(token);
+    // Blacklist current access token (it was verified by the protect middleware)
+    const decoded = verifyToken(token);
     await blacklistToken(token, decoded.exp);
 
     // Clear refresh token in database

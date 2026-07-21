@@ -5,7 +5,7 @@ const adminController = require('../controllers/adminController');
 const router = express.Router();
 
 router.use(protect);
-router.use(restrictTo('admin'));
+router.use(restrictTo('ADMIN'));
 
 router.get('/applications', adminController.getApplications);
 router.get('/applications/:id', adminController.getApplicationById);

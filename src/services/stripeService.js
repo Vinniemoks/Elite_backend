@@ -14,7 +14,7 @@ class StripeService {
     }
 
     const paymentIntent = await createPaymentIntent(
-      booking.totalAmount,
+      booking.totalPrice,
       booking.currency.toLowerCase(),
       { bookingId }
     );
@@ -22,7 +22,7 @@ class StripeService {
     await prisma.payment.create({
       data: {
         bookingId,
-        amount: booking.totalAmount,
+        amount: booking.totalPrice,
         currency: booking.currency,
         paymentMethod: 'stripe',
         status: 'pending',

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Database Backup Script for Elite Events Kenya
+# Database Backup Script for Elite Tours
 # Run this script daily via cron: 0 2 * * * /path/to/backup.sh
 
 BACKUP_DIR="/var/backups/elite-backend"

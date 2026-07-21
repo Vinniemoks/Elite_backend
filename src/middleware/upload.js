@@ -43,25 +43,43 @@ const videoFilter = (req, file, cb) => {
   }
 };
 
-// S3 storage configuration
-const s3Storage = multerS3({
-  s3: s3,
-  bucket: BUCKET_NAME,
-  acl: 'public-read',
-  metadata: (req, file, cb) => {
-    cb(null, { fieldName: file.fieldname });
-  },
-  key: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, `${file.fieldname}-${uniqueSuffix}${path.extname(file.originalname)}`);
+// S3 is only used when a bucket is configured; otherwise files are stored
+// on local disk under uploads/ and served statically by the server.
+const S3_ENABLED = Boolean(BUCKET_NAME && process.env.AWS_ACCESS_KEY_ID);
+
+const fs = require('fs');
+const UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads');
+
+let storage;
+
+if (S3_ENABLED) {
+  storage = multerS3({
+    s3: s3,
+    bucket: BUCKET_NAME,
+    acl: 'public-read',
+    metadata: (req, file, cb) => {
+      cb(null, { fieldName: file.fieldname });
+    },
+    key: (req, file, cb) => {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      cb(null, `${file.fieldname}-${uniqueSuffix}${path.extname(file.originalname)}`);
+    }
+  });
+} else {
+  if (!fs.existsSync(UPLOAD_DIR)) {
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
   }
-});
-
-// Memory storage for local development
-const memoryStorage = multer.memoryStorage();
-
-// Choose storage based on environment
-const storage = process.env.NODE_ENV === 'production' ? s3Storage : memoryStorage;
+  storage = multer.diskStorage({
+    destination: (req, file, cb) => cb(null, UPLOAD_DIR),
+    filename: (req, file, cb) => {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      const filename = `${file.fieldname}-${uniqueSuffix}${path.extname(file.originalname)}`;
+      // Mirror multer-s3's `location` property so controllers work unchanged
+      file.location = `/uploads/${filename}`;
+      cb(null, filename);
+    }
+  });
+}
 
 // Upload configurations
 const uploadAvatar = multer({

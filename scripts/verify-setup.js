@@ -24,7 +24,7 @@ function check(name, condition, message) {
   }
 }
 
-console.log('\n🔍 Verifying Elite Events Kenya Backend Setup...\n');
+console.log('\n🔍 Verifying Elite Tours Backend Setup...\n');
 
 // Check Node.js version
 check(
