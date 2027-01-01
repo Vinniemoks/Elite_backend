@@ -1,267 +1,79 @@
-# Elite Tours - Backend API
+# Elite Tours · Booking API
 
-Production-ready Node.js backend API for Elite Tours - a tourism platform connecting international tourists with verified local Kenyan guides for authentic experiences at local rates.
+This Node.js and Express service handles guide profiles, experiences, bookings and reviews for Elite Tours. The public trip planner estimates the cost of a trip. The API records an authenticated booking against an experience.
 
-## Technology Stack
+[Frontend](https://github.com/Vinniemoks/Elite) · [Product case study](https://mokuavincent.co.ke/work/elite-tours/) · [Integration tests](tests/api.integration.test.js)
 
-- **Runtime:** Node.js 18+
-- **Framework:** Express.js
-- **Database:** PostgreSQL 15+ (primary) + Redis 7+ (caching)
-- **ORM:** Prisma
-- **Authentication:** JWT with Passport
-- **Real-time:** Socket.io
-- **File Storage:** AWS S3
-- **Payments:** M-Pesa, Stripe, PayPal
-- **Email:** SendGrid
-- **SMS:** Africa's Talking
+![The Elite Tours trip planner showing the traveller’s selected destination and group size](https://mokuavincent.co.ke/assets/img/tours-t1-s.webp)
 
-## Prerequisites
+## Trace a booking
 
-- Node.js >= 18.0.0
-- PostgreSQL >= 15
-- Redis >= 7
-- AWS Account (for S3)
-- SendGrid Account
-- Africa's Talking Account
-- Payment Gateway Accounts (M-Pesa, Stripe, PayPal)
+The [booking router](src/routes/bookings.js) checks authentication before passing a request to the [controller](src/controllers/bookingController.js). The [booking service](src/services/bookingService.js) and [Prisma schema](prisma/schema.prisma) show how the data is handled.
 
-## Quick Start
+The following example mirrors the two-guest case in the integration suite. Use an existing experience ID, an available future date and a test account in a local database.
 
-### 1. Clone and Install
+```http
+POST /api/bookings HTTP/1.1
+Host: localhost:5000
+Authorization: Bearer <local-test-token>
+Content-Type: application/json
 
-```bash
-git clone <repository-url>
-cd Elite_backend
-npm install
+{
+  "experienceId": "<existing-experience-id>",
+  "bookingDate": "<future-date>",
+  "startTime": "10:00",
+  "guestCount": 2,
+  "notes": "Vegetarian meals please"
+}
 ```
 
-### 2. Environment Setup
+The test expects HTTP 201, a booking ID under `data.booking.id` and a calculated total. It also checks that unauthenticated booking attempts fail.
 
-Copy the example environment file and configure it:
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/bookings` | List the signed-in traveller’s bookings |
+| GET | `/api/bookings/guide` | List bookings for the signed-in guide |
+| GET | `/api/bookings/:id` | Retrieve one booking |
+| POST | `/api/bookings` | Create a booking |
+| PATCH | `/api/bookings/:id/status` | Update booking status |
 
-```bash
+## Local setup
+
+Use Node.js 18 or newer, npm, PostgreSQL 15+ and Redis 7+. Start with an isolated development database.
+
+```sh
+git clone https://github.com/Vinniemoks/Elite_backend.git
+cd Elite_backend
+npm install
 cp .env.example .env
 ```
 
-Edit `.env` with your credentials (see Environment Variables section below).
+Configure `DATABASE_URL`, Redis, authentication secrets and `PORT=5000` in `.env` using the [environment template](.env.example). Verify the database target before applying migrations. Use sandbox accounts for external integrations.
 
-### 3. Database Setup
-
-Start PostgreSQL and Redis (using Docker):
-
-```bash
-docker-compose up -d
-```
-
-Run Prisma migrations:
-
-```bash
+```sh
 npm run prisma:generate
-npm run prisma:migrate
-```
-
-### 4. Start the Server
-
-Development mode with hot reload:
-
-```bash
+npm run prisma:deploy
 npm run dev
 ```
 
-Production mode:
-
-```bash
-npm start
-```
-
-The API will be available at `http://localhost:5000`
-
-## Available Scripts
-
-- `npm start` - Start production server
-- `npm run dev` - Start development server with nodemon
-- `npm test` - Run test suite
-- `npm run lint` - Run ESLint
-- `npm run format` - Format code with Prettier
-- `npm run prisma:generate` - Generate Prisma Client
-- `npm run prisma:migrate` - Run database migrations
-- `npm run prisma:studio` - Open Prisma Studio
-
-## Environment Variables
-
-Key environment variables (see `.env.example` for complete list):
-
-```env
-NODE_ENV=development
-PORT=5000
-API_URL=http://localhost:5000
-FRONTEND_URL=http://localhost:3000
-
-DATABASE_URL=postgresql://user:pass@localhost:5432/elite_events
-REDIS_URL=redis://localhost:6379
-
-JWT_SECRET=your_secret_key
-JWT_REFRESH_SECRET=your_refresh_secret
-
-AWS_ACCESS_KEY_ID=your_key
-AWS_SECRET_ACCESS_KEY=your_secret
-AWS_BUCKET_NAME=elite-events-uploads
-
-SENDGRID_API_KEY=your_key
-FROM_EMAIL=noreply@elitetours.co.ke
-
-# Payment gateways
-MPESA_CONSUMER_KEY=your_key
-STRIPE_SECRET_KEY=sk_test_...
-PAYPAL_CLIENT_ID=your_id
-```
-
-## Project Structure
-
-```
-Elite_backend/
-├── src/
-│   ├── config/          # Configuration files
-│   ├── controllers/     # Route handlers
-│   ├── middleware/      # Auth, validation, error handling
-│   ├── models/          # Database models (Prisma)
-│   ├── routes/          # API routes
-│   ├── services/        # Business logic
-│   ├── utils/           # Helper functions
-│   ├── socket/          # Socket.io handlers
-│   └── server.js        # Entry point
-├── prisma/
-│   └── schema.prisma    # Database schema
-├── tests/               # Test files
-├── .env.example         # Environment template
-├── docker-compose.yml   # Docker services
-└── package.json
-```
-
-## API Endpoints
-
-### Authentication
-- `POST /api/auth/register` - Register new user
-- `POST /api/auth/login` - Login user
-- `POST /api/auth/verify-email` - Verify email
-- `POST /api/auth/forgot-password` - Request password reset
-- `POST /api/auth/reset-password` - Reset password
-
-### Users
-- `GET /api/users/me` - Get current user profile
-- `PUT /api/users/me` - Update user profile
-- `POST /api/users/me/upload-avatar` - Upload profile picture
-
-### Guides
-- `POST /api/guides/apply` - Submit guide application
-- `GET /api/guides` - List all approved guides
-- `GET /api/guides/:id` - Get guide profile
-- `PUT /api/guides/:id` - Update guide profile
-
-### Experiences
-- `GET /api/experiences` - List experiences
-- `GET /api/experiences/:id` - Get experience details
-- `POST /api/experiences` - Create experience (guide only)
-- `PUT /api/experiences/:id` - Update experience
-- `DELETE /api/experiences/:id` - Delete experience
-
-### Bookings
-- `POST /api/bookings` - Create booking
-- `GET /api/bookings` - List user's bookings
-- `GET /api/bookings/:id` - Get booking details
-- `PUT /api/bookings/:id/cancel` - Cancel booking
-
-### Payments
-- `POST /api/payments/mpesa/initiate` - Initiate M-Pesa payment
-- `POST /api/payments/stripe/create-intent` - Create Stripe payment
-- `POST /api/payments/paypal/create-order` - Create PayPal order
-
-### Reviews
-- `POST /api/reviews` - Create review
-- `GET /api/reviews/guide/:guideId` - Get guide reviews
-- `GET /api/reviews/experience/:experienceId` - Get experience reviews
-
-### Messages
-- `GET /api/messages/conversations` - Get conversations
-- `GET /api/messages/conversation/:userId` - Get messages with user
-- `POST /api/messages` - Send message
-
-### Search
-- `GET /api/search` - Global search
-
-### Admin
-- `GET /api/admin/applications` - List guide applications
-- `PUT /api/admin/applications/:id/review` - Review application
-- `GET /api/admin/users` - List all users
-- `GET /api/admin/analytics` - Get platform analytics
-
-Full API documentation available at `/api-docs` when server is running.
+Check `curl -i http://localhost:5000/health` from another terminal. For a container-based environment, review [Docker Compose](docker-compose.yml) and the [deployment guide](DEPLOYMENT.md).
 
 ## Testing
 
-Run the test suite:
+Use a separate disposable database for tests. The integration suite creates and deletes records. Review [test setup](tests/setup.js) before running it.
 
-```bash
-npm test
+```sh
+npm run lint
+npm test -- tests/api.integration.test.js
+npm run test:coverage
 ```
 
-Run tests with coverage:
+The [CI workflow](.github/workflows/ci.yml) also shows the database and test sequence. See [package.json](package.json) for migration, formatting and development commands.
 
-```bash
-npm test -- --coverage
-```
+## Integration boundaries
 
-## Docker Deployment
+The [server](src/server.js) registers the routes. Check the [services](src/services/) for M-Pesa, Stripe, PayPal, email and SMS implementations. Live payment and messaging behaviour depends on provider configuration. The local booking example requires no real charge.
 
-Build and run with Docker Compose:
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Support](mailto:support@elitetours.co.ke)
 
-```bash
-docker-compose up --build
-```
-
-This will start:
-- API server on port 5000
-- PostgreSQL on port 5432
-- Redis on port 6379
-
-## Security Features
-
-- JWT-based authentication
-- Password hashing with bcrypt
-- Rate limiting
-- CORS protection
-- Helmet security headers
-- Input validation
-- SQL injection prevention
-- XSS protection
-- File upload validation
-
-## Performance
-
-- Redis caching for frequently accessed data
-- Database query optimization with indexes
-- Response compression
-- Connection pooling
-- Efficient file uploads to S3
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## License
-
-This project is licensed under the MIT License.
-
-## Support
-
-For issues and questions:
-- Create an issue in the repository
-- Contact: support@elitetours.co.ke
-
-## Authors
-
-Elite Tours Development Team
+Elite Tours Development Team · MIT licence
